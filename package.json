@@ -1,0 +1,8 @@
+{
+  "name": "taller6-pagos-express",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "node src/server.js", "test": "node --test" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "configcat-node": "^11.0.0" }
+}

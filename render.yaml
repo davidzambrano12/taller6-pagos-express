@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: taller6-pagos-express
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: CONFIGCAT_SDK_KEY
+        sync: false
