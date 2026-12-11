@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reserva de salas</title>
+<style>
+:root{--bg:#eef3f6;--panel:#fff;--tx:#17303f;--line:#c5d3dc;--libre:#d9f0e4;--ocupado:#f4b942;--accion:#1f5f8b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1d27;--panel:#172a37;--tx:#e6eef3;--line:#32495a;--libre:#1d4437;--ocupado:#8a6414;--accion:#6bb2e0;color-scheme:dark}}
+body{margin:0;padding:1.5rem;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
+main{max-width:52rem;margin:auto}
+label{display:inline-block;margin:0 1rem .75rem 0}
+input{display:block;padding:.4rem;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--tx);font:inherit}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:2px;text-align:center}
+td button{width:100%;min-width:6rem;padding:.55rem;border:0;background:var(--libre);color:var(--tx);font:inherit;cursor:pointer}
+td button.ocupado{background:var(--ocupado);font-weight:600}
+button:focus-visible{outline:3px solid var(--accion)}
+#msg{color:var(--accion);min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+  <h1>Reserva de salas</h1>
+  <p>Escribe tu nombre y toca una hora libre. Toca tu reserva para cancelarla.</p>
+  <label>Fecha<input type="date" id="fecha"></label>
+  <label>Tu nombre<input id="nombre" maxlength="30"></label>
+  <p id="msg" role="status"></p>
+  <div class="scroll"><table id="tabla"></table></div>
+</main>
+<script>
+const salas = ['Sala A', 'Sala B', 'Sala C'];
+const horas = Array.from({length: 11}, (_, i) => `${String(i + 8).padStart(2, '0')}:00`);
+const fecha = document.getElementById('fecha'), nombre = document.getElementById('nombre');
+const tabla = document.getElementById('tabla'), msg = document.getElementById('msg');
+let reservas = {};
+try { reservas = JSON.parse(localStorage.getItem('reservas')) || {}; } catch {}
+const hoy = new Date();
+fecha.value = new Date(hoy - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+function guardar() {
+  try { localStorage.setItem('reservas', JSON.stringify(reservas)); } catch {}
+}
+
+function celda(tipo, texto, padre) {
+  const el = document.createElement(tipo);
+  el.textContent = texto;
+  return padre.appendChild(el);
+}
+
+function pintar() {
+  tabla.replaceChildren();
+  const cab = tabla.insertRow();
+  ['Hora', ...salas].forEach(t => celda('th', t, cab));
+  horas.forEach(h => {
+    const fila = tabla.insertRow();
+    celda('th', h, fila);
+    salas.forEach(s => {
+      const clave = `${fecha.value}|${s}|${h}`;
+      const dueno = reservas[clave];
+      const b = celda('button', dueno || 'Libre', celda('td', '', fila));
+      b.setAttribute('aria-label', `${s} ${h}: ${dueno || 'Libre'}`);
+      if (dueno) b.className = 'ocupado';
+      b.onclick = () => alternar(clave, s, h);
+    });
+  });
+}
+
+function alternar(clave, sala, hora) {
+  const yo = nombre.value.trim();
+  if (!fecha.value) msg.textContent = 'Elige una fecha.';
+  else if (!yo) { msg.textContent = 'Escribe tu nombre primero.'; nombre.focus(); }
+  else if (!reservas[clave]) { reservas[clave] = yo; msg.textContent = `Reservaste ${sala} a las ${hora}.`; }
+  else if (reservas[clave] === yo) { delete reservas[clave]; msg.textContent = `Cancelaste ${sala} a las ${hora}.`; }
+  else msg.textContent = `Ese horario ya lo reservó ${reservas[clave]}.`;
+  guardar();
+  pintar();
+}
+
+fecha.onchange = () => { msg.textContent = ''; pintar(); };
+pintar();
+</script>
+</body>
+</html>

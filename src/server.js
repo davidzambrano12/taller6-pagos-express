@@ -1,4 +1,6 @@
 const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
 const { pagosExpressActivo } = require('./flags');
 
 // Métricas en memoria: se reinician con cada deploy
@@ -15,6 +17,11 @@ const server = http.createServer(async (req, res) => {
   const email = url.searchParams.get('email') || undefined;
   try {
     if (url.pathname === '/health') return responder(res, 200, { status: 'ok' });
+    if (url.pathname === '/reservas') {
+      const html = fs.readFileSync(path.join(__dirname, '../public/reservas.html'));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(html);
+    }
     if (url.pathname === '/metrics') return responder(res, 200, metricas);
     if (url.pathname === '/pagar' && req.method === 'POST') {
       const flujo = (await pagosExpressActivo(userId, email)) ? 'express' : 'clasico';
