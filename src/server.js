@@ -41,5 +41,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-if (require.main === module) server.listen(process.env.PORT || 3000);
+if (require.main === module) server.listen(process.env.PORT || 3005);
 module.exports = server;
